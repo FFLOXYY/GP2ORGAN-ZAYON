@@ -1,0 +1,199 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #121212;
+  --card: #1e1e1e;
+  --text: #ffffff;
+  --muted: #c0c0c0;
+  --gold: #c9a227;
+  --gold2: #ffd700;
+  --line: #2a2a2a;
+  --btn-txt: #000000;
+  --glow: rgba(201, 162, 39, 0.12);
+}
+
+html,
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(circle at 20% 8%, var(--glow), transparent 42%);
+  color: var(--text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.font-display {
+  font-family: 'Rajdhani', sans-serif;
+}
+
+.gp2-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.gp2-card:hover {
+  border-color: rgba(255, 215, 0, 0.35);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
+}
+
+.gp2-inp {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  font-size: 0.875rem;
+  color: var(--text);
+  outline: none;
+}
+
+.gp2-inp:focus {
+  border-color: var(--gold);
+}
+
+.gp2-btn {
+  border-radius: 0.75rem;
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 0.6rem 1rem;
+  transition: transform 0.12s, opacity 0.15s;
+  cursor: pointer;
+}
+
+.gp2-btn:active {
+  transform: scale(0.96);
+}
+
+.gp2-btn-primary {
+  background: linear-gradient(90deg, var(--gold), var(--gold2));
+  color: var(--btn-txt);
+  border: none;
+}
+
+.gp2-accent-text {
+  color: var(--gold);
+}
+
+.gp2-hero-title {
+  background: linear-gradient(180deg, var(--text), var(--gold));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gold-line {
+  height: 4px;
+  width: 160px;
+  background: linear-gradient(90deg, var(--gold), var(--gold2));
+  border-radius: 10px;
+  margin: 10px 0 18px;
+}
+
+.tema-btn {
+  border: 2px solid var(--line);
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-weight: 800;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.tema-btn.active {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+.btn-gri {
+  background: #c0c0c0;
+  color: #111;
+}
+
+.btn-buz {
+  background: linear-gradient(90deg, #0284c7, #38bdf8, #7dd3fc);
+  color: #000;
+}
+
+.btn-beyaz {
+  background: #fff;
+  color: #111;
+  border-color: #ccc;
+}
+
+.btn-gp2 {
+  background: linear-gradient(90deg, #111, #c9a227, #ffd700);
+  color: #fff;
+}
+
+.gp2-light .gp2-surface-soft {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+@keyframes gp2In {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  45% {
+    opacity: 1;
+    filter: brightness(1.14);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes gp2Shine {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@keyframes gp2Bar {
+  0% {
+    width: 0;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+@keyframes gp2Fall {
+  to {
+    transform: translateY(105vh) rotate(520deg);
+    opacity: 0;
+  }
+}
+
+.gp2-splash-img {
+  animation: gp2In 2.4s ease forwards;
+}
+
+.gp2-splash-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 28%, rgba(255, 215, 0, 0.28) 50%, transparent 72%);
+  transform: translateX(-120%);
+  animation: gp2Shine 1.9s 0.25s ease forwards;
+  pointer-events: none;
+}
+
+.gp2-splash-bar {
+  animation: gp2Bar 2.2s ease forwards;
+}
+
+.gp2-conf {
+  position: fixed;
+  top: -12px;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  z-index: 999;
+  pointer-events: none;
+  animation: gp2Fall 1.8s linear forwards;
+}

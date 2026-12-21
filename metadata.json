@@ -1,0 +1,6 @@
+{
+  "name": "GP2 ORGANİZASYON",
+  "description": "GP2 ORGANİZASYON PUBG Mobile turnuvaları, günlük 25 slotlu scrim odaları, canlı sohbet, AI asistan ve resmi duyuru merkezi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
