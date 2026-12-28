@@ -338,7 +338,8 @@ export function AdminView({
             : 'PC',
         }),
       });
-      const d = (await r.json()) as {
+      const raw = await r.text();
+      let d: {
         ok?: boolean;
         error?: string;
         pending?: boolean;
@@ -347,7 +348,13 @@ export function AdminView({
         name?: string;
         token?: string;
         cfg?: SanitizedAdminCfg;
-      };
+      } = {};
+      try {
+        d = raw ? JSON.parse(raw) : {};
+      } catch {
+        notify(`Sunucu hatası (${r.status}).`);
+        return;
+      }
       if (!r.ok || !d.ok) {
         notify(d.error || 'Hatalı şifre!');
         return;
