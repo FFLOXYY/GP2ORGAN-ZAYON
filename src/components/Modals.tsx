@@ -8,10 +8,12 @@ import {
   compressImage,
   findBannedTeam,
   findMySlot,
+  FOUNDER_ERROR_MSG,
   getDevId,
   getImgHash,
   getMyIg,
   getSlotIgInfo,
+  hasLordKurucuPair,
   isLocked30,
   normIg,
   playGP2Sound,
@@ -745,6 +747,10 @@ export function ReportModal({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (hasLordKurucuPair(`${from} ${target} ${msg}`)) {
+      notify(FOUNDER_ERROR_MSG);
+      return;
+    }
     setSending(true);
     try {
       await fetch(`${FIREBASE.reportsBase}.json`, {

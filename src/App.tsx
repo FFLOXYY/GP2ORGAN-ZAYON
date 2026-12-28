@@ -209,17 +209,16 @@ export default function App() {
     const onSubmit = (e: Event) => {
       const form = e.target;
       if (!(form instanceof HTMLFormElement)) return;
-      const fields = form.querySelectorAll('input, textarea');
-      for (const f of Array.from(fields)) {
-        if (
-          (f instanceof HTMLInputElement || f instanceof HTMLTextAreaElement) &&
-          hasLordKurucuPair(f.value)
-        ) {
-          e.preventDefault();
-          e.stopPropagation();
-          warn();
-          return;
-        }
+      const fields = Array.from(form.querySelectorAll('input, textarea'));
+      const combined = fields
+        .map((f) =>
+          f instanceof HTMLInputElement || f instanceof HTMLTextAreaElement ? f.value : ''
+        )
+        .join(' ');
+      if (hasLordKurucuPair(combined)) {
+        e.preventDefault();
+        e.stopPropagation();
+        warn();
       }
     };
     document.addEventListener('input', onInput, true);

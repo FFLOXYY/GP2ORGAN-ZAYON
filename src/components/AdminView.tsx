@@ -605,6 +605,10 @@ export function AdminView({
   function handleCreateEvent() {
     if (!needPerm('canEvents')) return;
     if (!evTitle.trim()) return notify('Başlık girin!');
+    if (hasLordKurucuPair(`${evTitle} ${evMap} ${evPrize}`)) {
+      notify(FOUNDER_ERROR_MSG);
+      return;
+    }
     const newEv = {
       id: `gp2-${Date.now()}`,
       title: evTitle.trim(),
@@ -629,6 +633,10 @@ export function AdminView({
   async function handleAddRaffle() {
     if (!needPerm('canEvents')) return;
     if (!rafTitle.trim()) return notify('Ödül yaz!');
+    if (hasLordKurucuPair(`${rafTitle} ${rafNote}`)) {
+      notify(FOUNDER_ERROR_MSG);
+      return;
+    }
     await fetch(`${FIREBASE.rafflesBase}.json`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

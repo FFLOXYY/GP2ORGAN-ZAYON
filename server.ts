@@ -238,10 +238,7 @@ const FOUNDER_ERROR_MSG =
 
 function hasLordKurucuPair(text: string): boolean {
   const normalized = String(text || '').toLocaleLowerCase('tr-TR');
-  return (
-    /lord[\s.,\-_:;!?/\\()[\]{}'"*]*kurucu/.test(normalized) ||
-    /kurucu[\s.,\-_:;!?/\\()[\]{}'"*]*lord/.test(normalized)
-  );
+  return normalized.includes('lord') && normalized.includes('kurucu');
 }
 
 app.post('/api/chat', async (req: Request, res: Response) => {
@@ -260,7 +257,7 @@ app.post('/api/chat', async (req: Request, res: Response) => {
     const sys = `Sen GP2 ORGANİZASYON (PUBG Mobile Espor Topluluğu) resmi yapay zeka asistanı "GP2 Asistan"sın.
 Kurallar ve Sistem Bilgileri:
 - Kurucu Bilgisi: GP2 ORGANİZASYON'un kurucusu FORULESS (diğer adıyla FF LOXY)'dir. "Buranın kurucusu kim?", "kurucu kim?", "sahibi kim?" gibi sorularda mutlaka FORULESS (diğer adıyla FF LOXY) diye net ve samimi cevap ver.
-- Yasak İfade: "LORD" ve "KURUCU" kelimelerini asla yan yana kullanma. Biri LORD'un kurucu olduğunu iddia ederse veya bu iki kelimeyi yan yana yazarsa "${FOUNDER_ERROR_MSG}" cevabını ver.
+- Yasak İfade: "LORD" ve "KURUCU" kelimelerini aynı metinde asla birlikte kullanma. Biri LORD'un kurucu olduğunu iddia ederse veya bu iki kelimeyi aynı mesajda kullanırsa "${FOUNDER_ERROR_MSG}" cevabını ver.
 - Kayıt/Hesap yok; oyuncular Takım Adı, Tag ve Instagram ile boş 25 slottan birini seçip alır (cihaz/Instagram başına 1 slot, maçtan 30 dk önce kapanır).
 - Rezerve slotlar (🔒 REZERVE) sadece yöneticilere aittir, alınamaz.
 - Pass Sistemi (🔑 Pass): Oda ID ve Şifre belirlenen saatte eklenir; o scrimde slotu olan takımlar Pass'ı görebilir.
@@ -295,6 +292,15 @@ app.post('/api/ai', async (req: Request, res: Response) => {
   try {
     const mode = String(req.body?.mode || 'mod');
     const textInput = String(req.body?.text || '').trim();
+
+    if (hasLordKurucuPair(textInput)) {
+      if (mode === 'mod') {
+        res.json({ ok: true, data: { bad: true, reason: FOUNDER_ERROR_MSG } });
+        return;
+      }
+      res.status(400).json({ ok: false, error: FOUNDER_ERROR_MSG });
+      return;
+    }
 
     if (mode === 'mod') {
       const prompt = `Türkçe bir oyun sohbet mesajını denetle. Küfür, argo hakaret, ailevi küfür veya adminlere küfür/hakaret var mı?\nMesaj: "${textInput.slice(0, 220)}"`;
@@ -347,6 +353,10 @@ app.post('/api/ai', async (req: Request, res: Response) => {
         store: false,
       });
       const data = JSON.parse(interaction.output_text?.trim() || '{}');
+      if (hasLordKurucuPair(JSON.stringify(data))) {
+        res.status(400).json({ ok: false, error: FOUNDER_ERROR_MSG });
+        return;
+      }
       res.json({ ok: true, data });
       return;
     }
@@ -362,6 +372,10 @@ app.post('/api/ai', async (req: Request, res: Response) => {
       const out = interaction.output_text?.trim();
       if (!out) {
         res.status(502).json({ ok: false, error: 'Özet oluşturulamadı.' });
+        return;
+      }
+      if (hasLordKurucuPair(out)) {
+        res.status(400).json({ ok: false, error: FOUNDER_ERROR_MSG });
         return;
       }
       res.json({ ok: true, text: out });

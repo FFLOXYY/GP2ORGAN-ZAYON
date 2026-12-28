@@ -11,10 +11,7 @@ export const FOUNDER_ERROR_MSG =
 export function hasLordKurucuPair(text?: string): boolean {
   if (!text) return false;
   const normalized = String(text).toLocaleLowerCase('tr-TR');
-  return (
-    /lord[\s.,\-_:;!?/\\()[\]{}'"*]*kurucu/.test(normalized) ||
-    /kurucu[\s.,\-_:;!?/\\()[\]{}'"*]*lord/.test(normalized)
-  );
+  return normalized.includes('lord') && normalized.includes('kurucu');
 }
 
 export function hasLordKurucuInValue(val: unknown): boolean {
