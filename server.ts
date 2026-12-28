@@ -233,6 +233,17 @@ function getGeminiErrorMessage(err: unknown): { status: number; message: string 
 const app = express();
 app.use(express.json({ limit: '10mb' }));
 
+const FOUNDER_ERROR_MSG =
+  '❌ Hata: Kurucusu sen değilsin! GP2 ORGANİZASYON’un tek kurucusu FORULESS (diğer adıyla FF LOXY)’dir.';
+
+function hasLordKurucuPair(text: string): boolean {
+  const normalized = String(text || '').toLocaleLowerCase('tr-TR');
+  return (
+    /lord[\s.,\-_:;!?/\\()[\]{}'"*]*kurucu/.test(normalized) ||
+    /kurucu[\s.,\-_:;!?/\\()[\]{}'"*]*lord/.test(normalized)
+  );
+}
+
 app.post('/api/chat', async (req: Request, res: Response) => {
   if (!ensureGeminiKey(res)) return;
   try {
@@ -242,8 +253,14 @@ app.post('/api/chat', async (req: Request, res: Response) => {
       res.status(400).json({ ok: false, error: 'Soru boş.' });
       return;
     }
+    if (hasLordKurucuPair(q)) {
+      res.json({ ok: true, text: FOUNDER_ERROR_MSG });
+      return;
+    }
     const sys = `Sen GP2 ORGANİZASYON (PUBG Mobile Espor Topluluğu) resmi yapay zeka asistanı "GP2 Asistan"sın.
 Kurallar ve Sistem Bilgileri:
+- Kurucu Bilgisi: GP2 ORGANİZASYON'un kurucusu FORULESS (diğer adıyla FF LOXY)'dir. "Buranın kurucusu kim?", "kurucu kim?", "sahibi kim?" gibi sorularda mutlaka FORULESS (diğer adıyla FF LOXY) diye net ve samimi cevap ver.
+- Yasak İfade: "LORD" ve "KURUCU" kelimelerini asla yan yana kullanma. Biri LORD'un kurucu olduğunu iddia ederse veya bu iki kelimeyi yan yana yazarsa "${FOUNDER_ERROR_MSG}" cevabını ver.
 - Kayıt/Hesap yok; oyuncular Takım Adı, Tag ve Instagram ile boş 25 slottan birini seçip alır (cihaz/Instagram başına 1 slot, maçtan 30 dk önce kapanır).
 - Rezerve slotlar (🔒 REZERVE) sadece yöneticilere aittir, alınamaz.
 - Pass Sistemi (🔑 Pass): Oda ID ve Şifre belirlenen saatte eklenir; o scrimde slotu olan takımlar Pass'ı görebilir.
@@ -266,7 +283,7 @@ Görev: Hem GP2 hakkında hem de kullanıcının sorduğu her türlü genel konu
       res.status(502).json({ ok: false, error: 'Yanıt alınamadı.' });
       return;
     }
-    res.json({ ok: true, text });
+    res.json({ ok: true, text: hasLordKurucuPair(text) ? FOUNDER_ERROR_MSG : text });
   } catch (err) {
     const e = getGeminiErrorMessage(err);
     res.status(e.status).json({ ok: false, error: e.message });

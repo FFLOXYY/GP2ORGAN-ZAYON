@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { BAD_WORDS_RE, FIREBASE } from '../constants';
 import { AdminSession, ChatConfig, ChatMessage, Gp2State } from '../types';
-import { findMySlot, getMyIg, normIg } from '../utils';
+import { findMySlot, FOUNDER_ERROR_MSG, getMyIg, hasLordKurucuPair, normIg } from '../utils';
 
 interface ChatModalProps {
   state: Gp2State;
@@ -158,6 +158,10 @@ export function ChatModal({
     const n = nick.trim();
     const t = txt.trim();
     if (!n || !t) return;
+    if (hasLordKurucuPair(`${n} ${t}`) || hasLordKurucuPair(t)) {
+      notify(FOUNDER_ERROR_MSG);
+      return;
+    }
     if (!isAdmin && BAD_WORDS_RE.test(t)) {
       notify('🚫 Küfür ve hakaret yasaktır (Perma Ban sebebi)!');
       return;

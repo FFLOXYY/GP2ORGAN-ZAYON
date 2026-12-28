@@ -5,6 +5,25 @@ export function normIg(s?: string): string {
   return (s || '').trim().toLowerCase().replace(/^@/, '');
 }
 
+export const FOUNDER_ERROR_MSG =
+  '❌ Hata: Kurucusu sen değilsin! GP2 ORGANİZASYON’un tek kurucusu FORULESS (diğer adıyla FF LOXY)’dir.';
+
+export function hasLordKurucuPair(text?: string): boolean {
+  if (!text) return false;
+  const normalized = String(text).toLocaleLowerCase('tr-TR');
+  return (
+    /lord[\s.,\-_:;!?/\\()[\]{}'"*]*kurucu/.test(normalized) ||
+    /kurucu[\s.,\-_:;!?/\\()[\]{}'"*]*lord/.test(normalized)
+  );
+}
+
+export function hasLordKurucuInValue(val: unknown): boolean {
+  if (typeof val === 'string') return hasLordKurucuPair(val);
+  if (Array.isArray(val)) return val.some(hasLordKurucuInValue);
+  if (val && typeof val === 'object') return Object.values(val).some(hasLordKurucuInValue);
+  return false;
+}
+
 export function getMyIg(): string {
   return normIg(localStorage.getItem('gp2_my_ig') || '');
 }

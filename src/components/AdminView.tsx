@@ -11,7 +11,15 @@ import {
   SponsorItem,
   SSItem,
 } from '../types';
-import { banLeft, boomConfetti, compressImage, getSlotIgInfo, isBanned } from '../utils';
+import {
+  banLeft,
+  boomConfetti,
+  compressImage,
+  FOUNDER_ERROR_MSG,
+  getSlotIgInfo,
+  hasLordKurucuPair,
+  isBanned,
+} from '../utils';
 
 interface AdminViewProps {
   state: Gp2State;
@@ -505,6 +513,10 @@ export function AdminView({
     if (!needPerm('canSettings')) return;
     if (!spName.trim()) {
       notify('İsim yaz!');
+      return;
+    }
+    if (hasLordKurucuPair(`${spName} ${spRole}`)) {
+      notify(FOUNDER_ERROR_MSG);
       return;
     }
     await fetch(`${FIREBASE.sponsorsBase}.json`, {

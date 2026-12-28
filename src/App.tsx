@@ -36,6 +36,9 @@ import {
   boomConfetti,
   findBannedTeam,
   findMySlot,
+  FOUNDER_ERROR_MSG,
+  hasLordKurucuInValue,
+  hasLordKurucuPair,
   isLocked30,
   normState,
   playGP2Sound,
@@ -174,11 +177,58 @@ export default function App() {
 
   const saveState = useCallback(
     (next: Gp2State) => {
+      if (hasLordKurucuInValue(next)) {
+        notify(FOUNDER_ERROR_MSG);
+        return;
+      }
       setState(next);
       pushRemote(next);
     },
-    [pushRemote]
+    [pushRemote, notify]
   );
+
+  useEffect(() => {
+    let lastWarn = 0;
+    const warn = () => {
+      const now = Date.now();
+      if (now - lastWarn > 1200) {
+        lastWarn = now;
+        notify(FOUNDER_ERROR_MSG);
+      }
+    };
+    const onInput = (e: Event) => {
+      const el = e.target;
+      if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return;
+      if (hasLordKurucuPair(el.value)) {
+        el.setCustomValidity(FOUNDER_ERROR_MSG);
+        warn();
+      } else {
+        el.setCustomValidity('');
+      }
+    };
+    const onSubmit = (e: Event) => {
+      const form = e.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      const fields = form.querySelectorAll('input, textarea');
+      for (const f of Array.from(fields)) {
+        if (
+          (f instanceof HTMLInputElement || f instanceof HTMLTextAreaElement) &&
+          hasLordKurucuPair(f.value)
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+          warn();
+          return;
+        }
+      }
+    };
+    document.addEventListener('input', onInput, true);
+    document.addEventListener('submit', onSubmit, true);
+    return () => {
+      document.removeEventListener('input', onInput, true);
+      document.removeEventListener('submit', onSubmit, true);
+    };
+  }, [notify]);
 
   const pullRemote = useCallback(() => {
     fetch(FIREBASE.state)
