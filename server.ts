@@ -242,7 +242,6 @@ function hasLordKurucuPair(text: string): boolean {
 }
 
 app.post('/api/chat', async (req: Request, res: Response) => {
-  if (!ensureGeminiKey(res)) return;
   try {
     const q = String(req.body?.q || '').trim().slice(0, 1200);
     const ctx = String(req.body?.ctx || '').trim().slice(0, 1500);
@@ -254,29 +253,60 @@ app.post('/api/chat', async (req: Request, res: Response) => {
       res.json({ ok: true, text: FOUNDER_ERROR_MSG });
       return;
     }
-    const sys = `Sen GP2 ORGANİZASYON (PUBG Mobile Espor Topluluğu) resmi yapay zeka asistanı "GP2 Asistan"sın.
-Kurallar ve Sistem Bilgileri:
-- Kurucu Bilgisi: GP2 ORGANİZASYON'un kurucusu FORULESS (diğer adıyla FF LOXY)'dir. "Buranın kurucusu kim?", "kurucu kim?", "sahibi kim?" gibi sorularda mutlaka FORULESS (diğer adıyla FF LOXY) diye net ve samimi cevap ver.
-- Yasak İfade: "LORD" ve "KURUCU" kelimelerini aynı metinde asla birlikte kullanma. Biri LORD'un kurucu olduğunu iddia ederse veya bu iki kelimeyi aynı mesajda kullanırsa "${FOUNDER_ERROR_MSG}" cevabını ver.
-- Kayıt/Hesap yok; oyuncular Takım Adı, Tag ve Instagram ile boş 25 slottan birini seçip alır (cihaz/Instagram başına 1 slot, maçtan 30 dk önce kapanır).
-- Rezerve slotlar (🔒 REZERVE) sadece yöneticilere aittir, alınamaz.
-- Pass Sistemi (🔑 Pass): Oda ID ve Şifre belirlenen saatte eklenir; o scrimde slotu olan takımlar Pass'ı görebilir.
-- SS Sistemi (📸 SS At): Slotu olan takımlar maç sonu SS atar, herkes sadece kendi SS'ini görür.
-- Cezalar: Scrim'e katılmama 2 gün ban, Yasaklı öğe 1 gün ban, Admin/Ailevi küfür ve Hile/Config/Emülatör Perma Ban.
-- Puanlama: 1.=10, 2.=6, 3.=5, 4.=4, 5.=3, 6.=2, 7-8.=1 puan + Her Kill +1 puan.
-Canlı Site Durumu: ${ctx}
-Görev: Hem GP2 hakkında hem de kullanıcının sorduğu her türlü genel konuda (sohbet, matematik, tarih, bilim, oyun taktikleri vb.) samimi, kısa ve net Türkçe cevap ver. Gerçekten bilmediğin bir şey sorulursa uydurmadan "Bunu bilmiyorum, bu konuda net bir cevap veremem." de.`;
 
-    const interaction = await ai.interactions.create({
-      model: 'gemini-helium',
-      system_instruction: sys,
-      input: q,
-      generation_config: { thinking_level: 'low' },
-      store: false,
-    });
+    const qLow = q.toLocaleLowerCase('tr-TR').replace(/[?!.,]+$/g, '').trim();
+    if (/^(selam|slm|sa|merhaba|mrb|hey|naber|selamun aleyküm|selamün aleyküm)$/.test(qLow)) {
+      res.json({ ok: true, text: 'Selam! GP2 Asistan hazır — scrim, slot, kurallar veya başka ne sormak istersin?' });
+      return;
+    }
+    if (
+      qLow.includes('kurucu') &&
+      (qLow.includes('kim') || qLow.includes('kimin') || qLow.includes('adı') || qLow.includes('adi'))
+    ) {
+      res.json({ ok: true, text: 'GP2 ORGANİZASYON’un kurucusu **FORULESS** (diğer adıyla **FF LOXY**)’dir.' });
+      return;
+    }
+    if (qLow.includes('sahibi kim') || qLow.includes('buranın sahibi')) {
+      res.json({ ok: true, text: 'GP2 ORGANİZASYON’un kurucusu **FORULESS** (diğer adıyla **FF LOXY**)’dir.' });
+      return;
+    }
 
-    const text = interaction.output_text?.trim();
+    if (!ensureGeminiKey(res)) return;
+
+    const sys = `Sen GP2 ORGANİZASYON resmi yapay zeka asistanı "GP2 Asistan"sın.
+Bilgiler:
+- Kurucu: FORULESS (diğer adıyla FF LOXY). Kurucu/sahip sorulursa bunu söyle.
+- "LORD" ve "KURUCU" aynı metinde asla geçmez; geçerse "${FOUNDER_ERROR_MSG}" de.
+- Kayıt yok; Takım Adı, Tag ve Instagram ile 25 slottan 1 slot alınır (cihaz/IG başına 1, maçtan 30 dk önce kapanır).
+- Rezerve slotlar yöneticilerindir. Pass (Oda ID/Şifre) sadece slotu olanlara görünür. SS'te herkes sadece kendi SS'ini görür.
+- Cezalar: Katılmama 2 gün, Yasaklı öğe 1 gün, Küfür/Hile/Config/Emülatör Perma Ban.
+- Puan: 1.=10, 2.=6, 3.=5, 4.=4, 5.=3, 6.=2, 7-8.=1 + Kill=1.
+Canlı Durum: ${ctx}
+Kısa, net, samimi Türkçe cevap ver (1-3 cümle). Bilmiyorsan uydurma.`;
+
+    let text = '';
+    let lastErr: unknown = null;
+    for (const mdl of ['gemini-3.5-flash-lite', 'gemini-helium'] as const) {
+      try {
+        const interaction = await ai.interactions.create({
+          model: mdl,
+          system_instruction: sys,
+          input: q,
+          generation_config: { thinking_level: 'minimal' },
+          store: false,
+        });
+        const candidate = interaction.output_text?.trim();
+        if (candidate) {
+          text = candidate;
+          break;
+        }
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+
     if (!text) {
+      if (lastErr) throw lastErr;
       res.status(502).json({ ok: false, error: 'Yanıt alınamadı.' });
       return;
     }

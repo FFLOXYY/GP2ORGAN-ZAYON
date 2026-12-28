@@ -28,17 +28,42 @@ function renderFormattedText(text: string) {
   });
 }
 
+const INITIAL_ASSISTANT_MESSAGES: Msg[] = [
+  {
+    id: 'init',
+    role: 'bot',
+    text: 'Merhaba! Ben **GP2 AI Asistan**. Artık hem tüm turnuva bilgilerini canlı biliyorum hem de istediğin her soruya yapay zekayla cevap veriyorum! 🤖🔥',
+  },
+];
+
+// Kept in memory across tab switches; resets automatically when the app is closed or reloaded.
+let sessionMessages: Msg[] = INITIAL_ASSISTANT_MESSAGES;
+let sessionDraft = '';
+let sessionBusy = false;
+
 export function AssistantView({ state }: { state: Gp2State }) {
-  const [messages, setMessages] = useState<Msg[]>([
-    {
-      id: 'init',
-      role: 'bot',
-      text: 'Merhaba! Ben **GP2 AI Asistan**. Artık hem tüm turnuva bilgilerini canlı biliyorum hem de istediğin her soruya yapay zekayla cevap veriyorum! 🤖🔥',
-    },
-  ]);
-  const [input, setInput] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [messages, setMessages] = useState<Msg[]>(() => sessionMessages);
+  const [input, setInput] = useState<string>(() => sessionDraft);
+  const [busy, setBusy] = useState<boolean>(() => sessionBusy);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  function updateMessages(updater: (prev: Msg[]) => Msg[]) {
+    sessionMessages = updater(sessionMessages);
+    if (mountedRef.current) setMessages(sessionMessages);
+  }
+
+  function updateBusy(next: boolean) {
+    sessionBusy = next;
+    if (mountedRef.current) setBusy(next);
+  }
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -69,10 +94,10 @@ export function AssistantView({ state }: { state: Gp2State }) {
 
   async function ask(q: string) {
     const trimmed = q.trim();
-    if (!trimmed || busy) return;
-    setBusy(true);
+    if (!trimmed || sessionBusy) return;
+    updateBusy(true);
     const waitId = `wait-${Date.now()}`;
-    setMessages((prev) => [
+    updateMessages((prev) => [
       ...prev,
       { id: `u-${Date.now()}`, role: 'user', text: trimmed },
       { id: waitId, role: 'bot', text: 'Düşünüyor...', pending: true },
@@ -84,7 +109,7 @@ export function AssistantView({ state }: { state: Gp2State }) {
         body: JSON.stringify({ q: trimmed, ctx: buildLiveCtx() }),
       });
       const d = (await r.json()) as { ok?: boolean; text?: string; error?: string };
-      setMessages((prev) => [
+      updateMessages((prev) => [
         ...prev.filter((m) => m.id !== waitId),
         {
           id: `b-${Date.now()}`,
@@ -96,12 +121,12 @@ export function AssistantView({ state }: { state: Gp2State }) {
         },
       ]);
     } catch {
-      setMessages((prev) => [
+      updateMessages((prev) => [
         ...prev.filter((m) => m.id !== waitId),
         { id: `b-${Date.now()}`, role: 'bot', text: 'Bağlantı hatası oluştu, tekrar dener misin?' },
       ]);
     } finally {
-      setBusy(false);
+      updateBusy(false);
     }
   }
 
@@ -109,6 +134,7 @@ export function AssistantView({ state }: { state: Gp2State }) {
     e.preventDefault();
     if (!input.trim()) return;
     const q = input;
+    sessionDraft = '';
     setInput('');
     ask(q);
   }
@@ -167,7 +193,10 @@ export function AssistantView({ state }: { state: Gp2State }) {
         <form onSubmit={handleSubmit} className="p-3 border-t border-white/10 flex gap-2">
           <input
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => {
+              sessionDraft = e.target.value;
+              setInput(e.target.value);
+            }}
             placeholder="Yapay zekaya istediğin her şeyi sor..."
             className="gp2-inp flex-1"
           />
